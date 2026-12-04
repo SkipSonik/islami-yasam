@@ -1,0 +1,59 @@
+# namazyolu.com güvenlik ve önbellek ayarları (Apache/LiteSpeed)
+Options -Indexes -MultiViews
+ServerSignature Off
+
+# Her zaman HTTPS
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://namazyolu.com%{REQUEST_URI} [L,R=301]
+  # www -> çıplak alan adı
+  RewriteCond %{HTTP_HOST} ^www\.namazyolu\.com$ [NC]
+  RewriteRule ^ https://namazyolu.com%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+# Gizli dosyalar (.git, .env, .htaccess vb.) ve yedek/kaynak dosyaları dışarı verilmez; .well-known açık
+<IfModule mod_rewrite.c>
+  RewriteRule "(^|/)\.(?!well-known/)" - [F,L]
+</IfModule>
+<FilesMatch "(\.(bak|old|orig|sql|log|ini|sh|md|map|ts|mjs|php~|swp)|~)$">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
+  Header always set Permissions-Policy "geolocation=(), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()"
+  # CSP: Google AdSense kendi betiklerini ve çerçevelerini dinamik yüklediği için betik/çerçeve
+  # kaynakları kısıtlanmaz; ancak eklenti, <base> ve form yönlendirme saldırıları kapatılır.
+  Header always set Content-Security-Policy "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+  Header always unset X-Powered-By
+
+  # Önbellek: sayfalar kısa, görseller ve stil uzun süre
+  <FilesMatch "\.(html)$">
+    Header set Cache-Control "public, max-age=300, must-revalidate"
+  </FilesMatch>
+  <FilesMatch "\.(css|js)$">
+    Header set Cache-Control "public, max-age=86400"
+  </FilesMatch>
+  <FilesMatch "\.(png|jpg|jpeg|webp|svg|ico)$">
+    Header set Cache-Control "public, max-age=2592000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.json$">
+    Header set Cache-Control "public, max-age=3600"
+  </FilesMatch>
+</IfModule>
+
+# Yalnızca bilinen türler
+AddDefaultCharset UTF-8
+<IfModule mod_mime.c>
+  AddType application/json .json
+</IfModule>
+
+# Eski adres: tek sayfalık gizlilik yolu bozulmasın
+ErrorDocument 404 /404.html
+ErrorDocument 403 /404.html

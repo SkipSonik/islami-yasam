@@ -5,7 +5,9 @@
 
 declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
+require __DIR__ . '/guvenlik.php';
+guvenlik_basliklari();
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') exit;
 
 const OUNCE_GRAMS = 31.1034768;
 const CACHE = __DIR__ . '/.altin-onbellek.json';

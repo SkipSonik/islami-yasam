@@ -9,7 +9,9 @@
 
 declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
+require __DIR__ . '/guvenlik.php';
+guvenlik_basliklari();
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') exit;
 @set_time_limit(150);
 
 require __DIR__ . '/config.php';
@@ -49,6 +51,9 @@ try {
 } catch (Throwable $e) {
     $db = null; // veritabanı yoksa önbelleksiz devam et
 }
+
+// Dakikada IP başına en fazla 30 istek
+hiz_siniri($db, DB_PASS, 'camiler', 30, 60);
 
 function distM(float $a1, float $o1, float $a2, float $o2): float
 {
@@ -138,6 +143,8 @@ foreach ($tiles as [$ty, $tx]) {
 // Eksik kareleri tek bir Overpass sorgusuyla al, sonra karelere dağıt
 $failed = false;
 if ($need) {
+    // Önbellekte olmayan bölge dış servise gider; IP başına saatte en fazla 12 kez
+    hiz_siniri($db, DB_PASS, 'camiler-dis', 12, 3600);
     $ys = array_column($need, 0);
     $xs = array_column($need, 1);
     $list = fetchBox(min($ys) * TILE, min($xs) * TILE, (max($ys) + 1) * TILE, (max($xs) + 1) * TILE);
