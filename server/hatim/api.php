@@ -13,8 +13,8 @@
 declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Headers: Content-Type');
+require __DIR__ . '/guvenlik.php';
+guvenlik_basliklari();
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') exit;
 
 require __DIR__ . '/config.php';
@@ -41,6 +41,9 @@ try {
 } catch (Throwable $e) {
     fail('db', 500);
 }
+
+// Dakikada IP başına en fazla 90 istek
+hiz_siniri($db, DB_PASS, 'api', 90, 60);
 
 // ---- Kurulum (bir kez) ----
 $flag = __DIR__ . '/.installed';
@@ -73,9 +76,12 @@ if (!file_exists($flag)) {
 }
 
 // ---- Girdi ----
-$action = $_GET['a'] ?? '';
+$action = (string)($_GET['a'] ?? '');
 $body = [];
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+// Veri değiştiren uçlar yalnızca POST kabul eder
+if (in_array($action, ['create', 'take', 'done', 'release'], true) && $method !== 'POST') fail('method', 405);
+if ($method === 'POST') {
     $raw = file_get_contents('php://input', false, null, 0, 4096);
     $body = json_decode($raw ?: '[]', true);
     if (!is_array($body)) fail('json');
@@ -156,7 +162,7 @@ switch ($action) {
         $niyet = str($body, 'niyet', 200, false);
         $dev = device($body);
         $name = str($body, 'name', 40, false);
-        $ip = substr(hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . DB_NAME), 0, 16);
+        $ip = substr(istemci_ozeti(DB_PASS), 0, 16);
         $st = $db->prepare('SELECT COUNT(*) FROM hatims WHERE ip_hash = ? AND created_at > NOW() - INTERVAL 1 DAY');
         $st->execute([$ip]);
         if ((int)$st->fetchColumn() >= 20) fail('rate_limit', 429);

@@ -17,11 +17,20 @@
     var t = new Date(Date.UTC(y, m - 1, d + 1));
     return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() };
   }
+  var SLUG = /^[a-z0-9-]{2,40}$/;
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
   function cache() { return (window.__vk = window.__vk || {}); }
   function load(slug, cb) {
     var c = cache();
+    if (!SLUG.test(slug)) return;
     if (c[slug]) return cb(c[slug]);
-    fetch('/v/' + slug + '.json').then(function (r) { return r.json(); }).then(function (j) { c[slug] = j; cb(j); }).catch(function () {});
+    fetch('/v/' + slug + '.json', { credentials: 'omit' }).then(function (r) { return r.json(); }).then(function (j) { c[slug] = j; cb(j); }).catch(function () {});
   }
   function fmt(sec) {
     sec = Math.max(0, sec);
@@ -41,21 +50,29 @@
     } else { nextSec = toSec(row[nextIdx]); label = NAMES[nextIdx]; }
     var list = box.querySelector('[data-liste]');
     if (list) {
-      list.innerHTML = row.map(function (t, k) {
-        return '<li' + (k === nextIdx % 6 ? ' class="on"' : '') + '><span>' + NAMES[k] + '</span><b>' + t + '</b></li>';
-      }).join('');
+      clear(list);
+      row.forEach(function (t, k) {
+        var li = el('li', k === nextIdx % 6 ? 'on' : '');
+        li.appendChild(el('span', '', NAMES[k]));
+        li.appendChild(el('b', '', String(t)));
+        list.appendChild(li);
+      });
     }
     var grid = box.querySelector('[data-kutu]');
     if (grid) {
-      grid.innerHTML = row.map(function (t, k) {
-        return '<div' + (k === nextIdx % 6 ? ' class="on"' : '') + '><small>' + NAMES[k] + '</small><b>' + t + '</b></div>';
-      }).join('');
+      clear(grid);
+      row.forEach(function (t, k) {
+        var d = el('div', k === nextIdx % 6 ? 'on' : '');
+        d.appendChild(el('small', '', NAMES[k]));
+        d.appendChild(el('b', '', String(t)));
+        grid.appendChild(d);
+      });
     }
     var cd = box.querySelector('[data-sayac]');
     function tick() {
       var s = istanbulNow().sec;
       var left = nextSec - s;
-      if (cd) cd.innerHTML = label + ' vaktine <b>' + fmt(left) + '</b>';
+      if (cd) { clear(cd); cd.appendChild(document.createTextNode(label + ' vaktine ')); cd.appendChild(el('b', '', fmt(left))); }
       var big = box.querySelector('[data-sayac-b]');
       if (big) big.textContent = fmt(left);
       var lb = box.querySelector('[data-sayac-l]');
@@ -74,7 +91,7 @@
     var sel = box.querySelector('select.il');
     if (sel) {
       sel.addEventListener('change', function () {
-        if (sel.dataset.git === '1') { location.href = '/namaz-vakitleri/' + sel.value + '.html'; return; }
+        if (!SLUG.test(sel.value)) return;
         box.setAttribute('data-vakit', sel.value);
         var h = box.querySelector('[data-il-ad]'); if (h) h.textContent = sel.options[sel.selectedIndex].text;
         load(sel.value, function (d) { render(box, d); });
@@ -85,16 +102,21 @@
   var ms = document.getElementById('ay-sec');
   if (ms) {
     var slug = ms.getAttribute('data-slug');
+    if (!SLUG.test(slug || '')) return;
     ms.addEventListener('change', function () {
       load(slug, function (d) {
         var key = ms.value, rows = d.months[key]; if (!rows) return;
         var tb = document.getElementById('ay-tablo');
-        tb.innerHTML = rows.map(function (r, k) {
-          var day = key + '-' + pad(k + 1);
+        clear(tb);
+        rows.forEach(function (r, k) {
           var dt = new Date(Date.UTC(+key.slice(0, 4), +key.slice(5) - 1, k + 1));
           var wd = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'][dt.getUTCDay()];
-          return '<tr data-gun="' + day + '"><td class="n">' + (k + 1) + ' ' + wd + '</td>' + r.map(function (t) { return '<td class="t">' + t + '</td>'; }).join('') + '</tr>';
-        }).join('');
+          var tr = el('tr');
+          tr.setAttribute('data-gun', key + '-' + pad(k + 1));
+          tr.appendChild(el('td', 'n', (k + 1) + ' ' + wd));
+          r.forEach(function (t) { tr.appendChild(el('td', 't', String(t))); });
+          tb.appendChild(tr);
+        });
         var n = istanbulNow(), tr = document.querySelector('tr[data-gun="' + n.y + '-' + pad(n.m) + '-' + pad(n.d) + '"]');
         if (tr) tr.className = 'today';
       });

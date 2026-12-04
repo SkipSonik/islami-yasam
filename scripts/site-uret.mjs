@@ -97,7 +97,7 @@ ${noindex ? '<meta name="robots" content="noindex">\n' : ''}<meta name="theme-co
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;600&display=swap">
 <link rel="stylesheet" href="/style.css">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADS}" crossorigin="anonymous"></script>
-${ldAll.map((j) => `<script type="application/ld+json">${JSON.stringify(j)}</script>`).join('\n')}
+${ldAll.map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
 <body>
 <div class="band"></div>
@@ -695,6 +695,23 @@ write(
 </div>`,
   }),
 );
+write(
+  '404.html',
+  layout({
+    file: '404.html',
+    title: 'Sayfa bulunamadı · Namaz Yolu',
+    desc: 'Aradığın sayfa bulunamadı.',
+    noindex: true,
+    body: `
+<div class="narrow page">
+<span class="kicker">404</span>
+<h1>Sayfa bulunamadı</h1>
+<p class="intro">Aradığın sayfa taşınmış ya da hiç var olmamış olabilir. Aşağıdaki sayfalardan devam edebilirsin.</p>
+<ul><li><a href="/">Ana sayfa</a></li><li><a href="/namaz-rehberi.html">Namaz nasıl kılınır?</a></li><li><a href="/namaz-vakitleri.html">Namaz vakitleri</a></li><li><a href="/dualar.html">Dualar</a></li></ul>
+</div>`,
+  }),
+);
+pages.pop(); // 404 sayfası site haritasına girmez
 // gizlilik sayfası var olan dosyadır; yalnızca site haritasına eklenir
 pages.push({ file: 'gizlilik.html', url: SITE + '/gizlilik.html' });
 
