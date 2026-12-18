@@ -1,4 +1,4 @@
-# 0.9.1 sürüm notları (Play'e yüklenirken kullanılacak)
+# 0.9.2 sürüm notları (Play'e yüklenirken kullanılacak)
 
 <tr-TR>
 • Yeni: Ramazan gün sayfası: iftara ve sahura geri sayım, günün iftar menüsü, iftar duası ve günün düşüncesi

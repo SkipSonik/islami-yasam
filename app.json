@@ -2,7 +2,7 @@
   "expo": {
     "name": "Namaz Yolu",
     "slug": "islami-yasam",
-    "version": "0.9.1",
+    "version": "0.9.2",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "islamiyasam",
@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "com.skipsonik.islamiyasam",
-      "versionCode": 18,
+      "versionCode": 19,
       "adaptiveIcon": {
         "backgroundColor": "#F6EFE0",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
