@@ -18,13 +18,13 @@ class UnityAdsModule : Module() {
     AsyncFunction("initialize") { gameId: String, testMode: Boolean, consent: Boolean, promise: Promise ->
       val ctx = appContext.reactContext
       if (ctx == null) {
-        promise.reject("E_NO_CONTEXT", "Uygulama bağlamı yok")
+        promise.reject("E_NO_CONTEXT", "Uygulama bağlamı yok", null)
         return@AsyncFunction
       }
       // KVKK/GDPR: kişiselleştirilmiş reklam izni
       MetaData(ctx).apply { set("gdpr.consent", consent); commit() }
       MetaData(ctx).apply { set("privacy.consent", consent); commit() }
-      if (UnityAds.isInitialized()) {
+      if (UnityAds.isInitialized) {
         promise.resolve(true)
         return@AsyncFunction
       }
@@ -34,7 +34,7 @@ class UnityAdsModule : Module() {
         }
 
         override fun onInitializationFailed(error: UnityAds.UnityAdsInitializationError?, message: String?) {
-          promise.reject("E_INIT", message ?: "Unity Ads başlatılamadı")
+          promise.reject("E_INIT", message ?: "Unity Ads başlatılamadı", null)
         }
       })
     }
@@ -46,7 +46,7 @@ class UnityAdsModule : Module() {
         }
 
         override fun onUnityAdsFailedToLoad(id: String?, error: UnityAds.UnityAdsLoadError?, message: String?) {
-          promise.reject("E_LOAD", message ?: "Reklam yüklenemedi")
+          promise.reject("E_LOAD", message ?: "Reklam yüklenemedi", null)
         }
       })
     }
@@ -54,12 +54,12 @@ class UnityAdsModule : Module() {
     AsyncFunction("show") { placementId: String, promise: Promise ->
       val activity = appContext.currentActivity
       if (activity == null) {
-        promise.reject("E_NO_ACTIVITY", "Ekran yok")
+        promise.reject("E_NO_ACTIVITY", "Ekran yok", null)
         return@AsyncFunction
       }
       UnityAds.show(activity, placementId, UnityAdsShowOptions(), object : IUnityAdsShowListener {
         override fun onUnityAdsShowFailure(id: String?, error: UnityAds.UnityAdsShowError?, message: String?) {
-          promise.reject("E_SHOW", message ?: "Reklam gösterilemedi")
+          promise.reject("E_SHOW", message ?: "Reklam gösterilemedi", null)
         }
 
         override fun onUnityAdsShowStart(id: String?) {}
